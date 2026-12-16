@@ -6,6 +6,7 @@ use App\Entity\Infraction;
 use App\Repository\EcurieRepository;
 use App\Repository\InfractionRepository;
 use App\Repository\PiloteRepository;
+use App\Service\SuspensionService;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -24,6 +25,7 @@ class InfractionController extends AbstractController
         EntityManagerInterface $em,
         ValidatorInterface $validator,
         LoggerInterface $logger,
+        SuspensionService $suspensionService,
     ): JsonResponse {
         if (!$this->isGranted('ROLE_ADMIN')) {
             return $this->erreur($logger, 'Seul un administrateur peut distribuer une infraction', 403);
@@ -92,6 +94,7 @@ class InfractionController extends AbstractController
 
         if ($pilote && $pointsPenalite) {
             $pilote->setPoints($pilote->getPoints() - $pointsPenalite);
+            $suspensionService->verifierSuspension($pilote);
         }
 
         $em->persist($infraction);

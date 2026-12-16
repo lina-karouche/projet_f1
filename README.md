@@ -1,8 +1,6 @@
 # API Formule 1 - Infractions
 
-Projet réalisé en binôme par **Lina Karouche** et **Marina**.
-
-API Symfony 7.4 pour gérer les écuries, pilotes, moteurs et infractions (amendes/pénalités) d'une saison de Formule 1.
+Projet réalisé en binôme par **Lina Karouche** et **Marina Youssef**.
 
 ## Installation
 
@@ -23,7 +21,11 @@ API Symfony 7.4 pour gérer les écuries, pilotes, moteurs et infractions (amend
    ```
    php bin/console doctrine:fixtures:load
    ```
-6. Lancer le serveur :
+6. Générer les clés JWT (connexion) :
+   ```
+   php bin/console lexik:jwt:generate-keypair
+   ```
+7. Lancer le serveur :
    ```
    symfony server:start
    ```
@@ -32,49 +34,29 @@ API Symfony 7.4 pour gérer les écuries, pilotes, moteurs et infractions (amend
    php -S 127.0.0.1:8000 -t public
    ```
 
-## Partie Lina
+## Authentification
 
-Entités `Ecurie`, `Pilote`, `Moteur` + fixtures (5 écuries, 3 pilotes chacune dont 2 titulaires max).
+Toutes les routes `/api/*` demandent d'être connecté (sauf `/api/login_check`).
 
-### GET /api/pilotes/titulaires
+Comptes de test (créés par les fixtures) :
 
-Liste tous les pilotes titulaires de la saison avec leur écurie associée.
+- `admin@f1.com` / `admin123` (rôle ADMIN)
+- `user@f1.com` / `user123` (utilisateur normal)
 
-Réponse `200` :
-```json
-[
-  {
-    "id": 1,
-    "prenom": "Charles",
-    "nom": "Leclerc",
-    "points": 12,
-    "dateDebutF1": "2019-01-01",
-    "statut": "actif",
-    "ecurie": { "id": 1, "nom": "Ferrari" }
-  }
-]
-```
+Se connecter avec `POST /api/login_check` (body : `email` et `password`), puis ajouter le token reçu dans le header `Authorization: Bearer LE_TOKEN` sur les autres requêtes.
 
-### PUT /api/ecuries/{ecurieId}/pilotes/{piloteId}
+## Écuries et pilotes
 
-Modifie un ou plusieurs champs d'un pilote appartenant à l'écurie donnée.
+Entités `Ecurie`, `Pilote`, `Moteur`. Chaque écurie a un moteur et 3 pilotes (2 titulaires, 1 réserviste).
 
-Corps de la requête (tous les champs sont optionnels) :
-```json
-{
-  "prenom": "Oliver",
-  "nom": "Bearman",
-  "points": 10,
-  "dateDebutF1": "2024-01-01",
-  "titulaire": true
-}
-```
+- `GET /api/pilotes/titulaires` : liste les pilotes titulaires avec leur écurie
+- `PUT /api/ecuries/{ecurieId}/pilotes/{piloteId}` : modifie un pilote d'une écurie (prénom, nom, points, date de début, titulaire)
 
-Codes retournés :
-- `200` : pilote modifié
-- `400` : `ecurieId`/`piloteId` non numériques, champ invalide (longueur), ou tentative de dépasser 2 titulaires dans l'écurie
-- `404` : écurie ou pilote introuvable (ou pilote n'appartenant pas à cette écurie)
+## Infractions
 
-## Partie Marina
+Entité `Infraction` : amende (euros) et/ou pénalité (points) donnée à un pilote ou une écurie.
 
-_À compléter : authentification JWT, rôle ADMIN, infractions, service de suspension._
+- `POST /api/infractions` : crée une infraction, réservé au rôle ADMIN
+- `GET /api/infractions` : liste les infractions, avec filtres optionnels `ecurieId`, `piloteId`, `date`
+
+Si une pénalité fait passer les points d'un pilote sous 1, son statut passe automatiquement à `suspendu`.
