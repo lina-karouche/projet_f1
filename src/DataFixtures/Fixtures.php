@@ -5,31 +5,13 @@ namespace App\DataFixtures;
 use App\Entity\Ecurie;
 use App\Entity\Moteur;
 use App\Entity\Pilote;
-use App\Entity\User;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 class Fixtures extends Fixture
 {
-    public function __construct(private UserPasswordHasherInterface $passwordHasher)
-    {
-    }
-
     public function load(ObjectManager $manager): void
     {
-        $admin = new User();
-        $admin->setEmail('admin@f1.com');
-        $admin->setRoles(['ROLE_ADMIN']);
-        $admin->setPassword($this->passwordHasher->hashPassword($admin, 'admin123'));
-        $manager->persist($admin);
-
-        $user = new User();
-        $user->setEmail('user@f1.com');
-        $user->setRoles([]);
-        $user->setPassword($this->passwordHasher->hashPassword($user, 'user123'));
-        $manager->persist($user);
-
         $donnees = [
             [
                 'ecurie' => 'Ferrari',
