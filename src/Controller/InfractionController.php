@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\Infraction;
 use App\Repository\EcurieRepository;
+use App\Repository\InfractionRepository;
 use App\Repository\PiloteRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -106,6 +107,49 @@ class InfractionController extends AbstractController
             'pilote' => $pilote?->getId(),
             'ecurie' => $ecurie?->getId(),
         ], 201);
+    }
+
+    #[Route('/api/infractions', methods: ['GET'])]
+    public function liste(Request $request, InfractionRepository $infractionRepository, LoggerInterface $logger): JsonResponse
+    {
+        $ecurieId = $request->query->get('ecurieId');
+        $piloteId = $request->query->get('piloteId');
+        $date = $request->query->get('date');
+
+        if ($ecurieId !== null && !ctype_digit($ecurieId)) {
+            return $this->erreur($logger, 'ecurieId doit être un entier', 400);
+        }
+        if ($piloteId !== null && !ctype_digit($piloteId)) {
+            return $this->erreur($logger, 'piloteId doit être un entier', 400);
+        }
+        if ($date !== null && !\DateTime::createFromFormat('Y-m-d', $date)) {
+            return $this->erreur($logger, 'date doit être au format AAAA-MM-JJ', 400);
+        }
+
+        $qb = $infractionRepository->createQueryBuilder('i');
+
+        if ($ecurieId !== null) {
+            $qb->andWhere('i.ecurie = :ecurieId')->setParameter('ecurieId', $ecurieId);
+        }
+        if ($piloteId !== null) {
+            $qb->andWhere('i.pilote = :piloteId')->setParameter('piloteId', $piloteId);
+        }
+        if ($date !== null) {
+            $qb->andWhere('i.date = :date')->setParameter('date', $date);
+        }
+
+        $infractions = $qb->getQuery()->getResult();
+
+        return $this->json(array_map(fn (Infraction $infraction) => [
+            'id' => $infraction->getId(),
+            'nomCourse' => $infraction->getNomCourse(),
+            'description' => $infraction->getDescription(),
+            'date' => $infraction->getDate()->format('Y-m-d'),
+            'montantAmende' => $infraction->getMontantAmende(),
+            'pointsPenalite' => $infraction->getPointsPenalite(),
+            'pilote' => $infraction->getPilote()?->getId(),
+            'ecurie' => $infraction->getEcurie()?->getId(),
+        ], $infractions));
     }
 
     private function erreur(LoggerInterface $logger, string $message, int $code): JsonResponse
